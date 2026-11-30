@@ -704,20 +704,27 @@ export default function DashboardBuilderPage() {
     setMarketStatusMessage('Processing files and generating dashboard preview...')
 
     try {
+      // The workbooks are read here rather than handed to fetch as file
+      // references. A File is a pointer to something on disk, and the bytes are
+      // only fetched when the request is sent: if Excel still holds the file,
+      // if a save has replaced it since it was picked, or if it lives in
+      // OneDrive and has not been downloaded, the send fails with a bare
+      // "Failed to fetch" that names neither the file nor the reason. Reading
+      // first turns that into a message that says which file and what to do.
       const formData = new FormData()
-      formData.append('valueFile', valueFile)
+      formData.append('valueFile', await readFileForUpload(valueFile), valueFile.name)
       if (volumeFile) {
-        formData.append('volumeFile', volumeFile)
+        formData.append('volumeFile', await readFileForUpload(volumeFile), volumeFile.name)
       }
       formData.append('volumeUnit', volumeUnitInput)
       if (crossValueFile) {
-        formData.append('crossValueFile', crossValueFile)
+        formData.append('crossValueFile', await readFileForUpload(crossValueFile), crossValueFile.name)
       }
       if (crossVolumeFile) {
-        formData.append('crossVolumeFile', crossVolumeFile)
+        formData.append('crossVolumeFile', await readFileForUpload(crossVolumeFile), crossVolumeFile.name)
       }
 
-      const response = await fetch('/api/process-excel', {
+      const response = await fetchOrExplain('/api/process-excel', {
         method: 'POST',
         body: formData,
       })
@@ -775,6 +782,55 @@ export default function DashboardBuilderPage() {
     }
   }
 
+  /**
+   * A file's bytes, as a Blob ready to upload.
+   *
+   * Reading here rather than at send time is what makes an unreadable file
+   * reportable: the browser raises the failure against a file we can name,
+   * before a request exists to blame.
+   */
+  const readFileForUpload = async (file: File): Promise<Blob> => {
+    if (file.size === 0) {
+      throw new Error(`"${file.name}" is empty. Re-save it and select it again.`)
+    }
+    try {
+      return new Blob([await file.arrayBuffer()], {
+        type: file.type || 'application/octet-stream',
+      })
+    } catch (e: any) {
+      console.error('Could not read file for upload:', file.name, e)
+      throw new Error(
+        `Couldn't read "${file.name}" from disk. Close it in Excel if it is open; ` +
+          `if it is stored in OneDrive or SharePoint, make it available offline ` +
+          `(right-click → Always keep on this device) or copy it to your Documents ` +
+          `folder. Then select the file again.`
+      )
+    }
+  }
+
+  /**
+   * fetch, with the browser's own refusals told apart from the server's.
+   *
+   * A request blocked on the machine — endpoint security, a DLP agent, a
+   * content-scanning proxy — never reaches the server and rejects as a bare
+   * TypeError, which reads to the user as though the platform were down. It
+   * is worth saying plainly that nothing was uploaded and why.
+   */
+  const fetchOrExplain = async (url: string, init: RequestInit): Promise<Response> => {
+    try {
+      return await fetch(url, init)
+    } catch (e: any) {
+      console.error('Request blocked before it reached the server:', url, e)
+      throw new Error(
+        'The upload was blocked on this computer before it reached the server, ' +
+          'so nothing was sent. This is usually security software, a company ' +
+          'DLP agent or a filtering proxy blocking file uploads to this site — ' +
+          'ask IT to allow uploads to this domain, or try the same file from ' +
+          'another machine or network to confirm.'
+      )
+    }
+  }
+
   // Helper function to read file as base64 using arrayBuffer (more reliable on Windows)
   const readFileAsBase64 = async (file: File): Promise<string> => {
     // Validate file first
@@ -815,7 +871,7 @@ export default function DashboardBuilderPage() {
 
   // Helper function to upload pre-read file data
   const uploadFileData = async (url: string, fileData: { name: string; data: string }, intelligenceType: string): Promise<any> => {
-    const response = await fetch(url, {
+    const response = await fetchOrExplain(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -983,9 +1039,9 @@ export default function DashboardBuilderPage() {
 
     try {
       const formData = new FormData()
-      formData.append('competitiveFile', competitiveFile)
+      formData.append('competitiveFile', await readFileForUpload(competitiveFile), competitiveFile.name)
 
-      const response = await fetch('/api/process-competitive-intelligence', {
+      const response = await fetchOrExplain('/api/process-competitive-intelligence', {
         method: 'POST',
         body: formData,
       })
@@ -1034,9 +1090,9 @@ export default function DashboardBuilderPage() {
 
     try {
       const formData = new FormData()
-      formData.append('pricingFile', pricingFile)
+      formData.append('pricingFile', await readFileForUpload(pricingFile), pricingFile.name)
 
-      const response = await fetch('/api/process-pricing-analysis', {
+      const response = await fetchOrExplain('/api/process-pricing-analysis', {
         method: 'POST',
         body: formData,
       })
