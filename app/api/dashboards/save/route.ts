@@ -151,6 +151,10 @@ export async function POST(request: NextRequest) {
       intelligenceCuts: parseIntelligenceCuts(body.intelligenceCuts),
       customerScope: typeof body.customerScope === 'string' && body.customerScope.trim() ? body.customerScope.trim().slice(0, 40) : null,
       distributorScope: typeof body.distributorScope === 'string' && body.distributorScope.trim() ? body.distributorScope.trim().slice(0, 40) : null,
+      geographyStripLabel:
+        typeof body.geographyStripLabel === 'string' && body.geographyStripLabel.trim()
+          ? body.geographyStripLabel.trim().slice(0, 24)
+          : null,
       customerModuleLabel:
         typeof body.customerModuleLabel === 'string' && body.customerModuleLabel.trim()
           ? body.customerModuleLabel.trim().slice(0, 60)

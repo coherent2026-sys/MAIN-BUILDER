@@ -39,9 +39,14 @@ interface CountryGateProps {
   covered?: string
   /** Further geographies that carry data too, so they are not paywalled. */
   open?: string[]
+  /**
+   * The word above the strip. "Country" fits a strip of geographies; a
+   * dashboard whose modules are cut some other way names that cut instead.
+   */
+  label?: string
 }
 
-export function CountryGate({ children, countries, covered: coveredProp, open }: CountryGateProps) {
+export function CountryGate({ children, countries, covered: coveredProp, open, label }: CountryGateProps) {
   const list = countries?.length ? countries : FALLBACK_COUNTRIES
   const covered =
     coveredProp && list.includes(coveredProp)
@@ -57,7 +62,7 @@ export function CountryGate({ children, countries, covered: coveredProp, open }:
         <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1 flex items-center gap-1.5 text-xs font-semibold text-black">
             <Globe className="h-3.5 w-3.5" />
-            Country
+            {label?.trim() || 'Country'}
           </span>
           {list.map((c) => {
             const isSelected = c === country

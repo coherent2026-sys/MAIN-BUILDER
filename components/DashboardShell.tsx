@@ -78,16 +78,18 @@ function MaybeCountryGate({
   countries,
   covered,
   open,
+  label,
   children,
 }: {
   enabled: boolean
   countries: string[]
   covered: string
   open?: string[]
+  label?: string
   children: React.ReactNode
 }) {
   return enabled ? (
-    <CountryGate countries={countries} covered={covered} open={open}>
+    <CountryGate countries={countries} covered={covered} open={open} label={label}>
       {children}
     </CountryGate>
   ) : (
@@ -131,6 +133,7 @@ export function DashboardShell({ readOnly = false }: Props) {
     staticDistributorProp1,
     intelligenceCuts,
     singleGeographyStrip,
+    geographyStripLabel,
   } = useDashboardStore()
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('bar')
@@ -508,6 +511,7 @@ export function DashboardShell({ readOnly = false }: Props) {
                 countries={countriesFor(activePanel)}
                 covered={surveyRegions.length ? gateCovered : scopeFor(activePanel)}
                 open={openFor(activePanel)}
+                label={geographyStripLabel ?? undefined}
               >
                 {activePanel === 'intelligence-customer' && (
                   <IntelligenceDatabaseViews preferredSource="customer" />
@@ -632,6 +636,7 @@ export function DashboardShell({ readOnly = false }: Props) {
               countries={countriesFor(selectedChartGroup)}
               covered={surveyRegions.length ? gateCovered : scopeFor(selectedChartGroup)}
               open={openFor(selectedChartGroup)}
+              label={geographyStripLabel ?? undefined}
             >
 
             {/* A trade sheet stands alone: it has no chart tabs to switch

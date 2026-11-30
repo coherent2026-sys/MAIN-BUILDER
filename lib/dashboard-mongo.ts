@@ -88,6 +88,8 @@ export interface DashboardDocument {
   logoChoice?: 'coherent' | 'wmr' | 'mi'
   /** Renames the customer-intelligence module on this dashboard alone. */
   customerModuleLabel?: string | null
+  /** Renames the strip above each scoped module on this dashboard alone. */
+  geographyStripLabel?: string | null
   /** The geography each directory covers, where it differs from the market. */
   customerScope?: string | null
   distributorScope?: string | null

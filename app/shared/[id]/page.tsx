@@ -23,6 +23,7 @@ export default function SharedDashboardPage() {
     setData,
     setDashboardName,
     setCustomerModuleLabel,
+    setGeographyStripLabel,
     setIntelligenceCuts,
     setCustomerScope,
     setDistributorScope,
@@ -76,6 +77,7 @@ export default function SharedDashboardPage() {
         }
         setDashboardName(snapshot.name || null)
         setCustomerModuleLabel(snapshot.customerModuleLabel ?? null)
+        setGeographyStripLabel(snapshot.geographyStripLabel ?? null)
         setIntelligenceCuts(parseIntelligenceCuts(snapshot.intelligenceCuts))
         setCustomerScope(snapshot.customerScope ?? null)
         setDistributorScope(snapshot.distributorScope ?? null)

@@ -50,6 +50,12 @@ interface DashboardStore {
   dashboardName: string | null // Custom dashboard name
   /** Overrides the name of the customer-intelligence module on this dashboard. */
   customerModuleLabel: string | null
+  /**
+   * Overrides the word above the strip that switches a module's scope. It
+   * reads "Country" because the strip normally offers geographies; a dashboard
+   * whose modules are cut some other way — by market, say — says so here.
+   */
+  geographyStripLabel: string | null
   /** The geography each directory covers, when it differs from the dashboard. */
   customerScope: string | null
   distributorScope: string | null
@@ -110,6 +116,7 @@ interface DashboardStore {
   loadDefaultPricingFilters: () => void
   setDashboardName: (name: string | null) => void
   setCustomerModuleLabel: (label: string | null) => void
+  setGeographyStripLabel: (label: string | null) => void
   setIntelligenceCuts: (cuts: IntelligenceCut[]) => void
   setCustomerScope: (scope: string | null) => void
   setDistributorScope: (scope: string | null) => void
@@ -317,6 +324,7 @@ export const useDashboardStore = create<DashboardStore>((set, get) => ({
   pricingFiltersLoaded: false,
   dashboardName: null,
   customerModuleLabel: null,
+  geographyStripLabel: null,
   customerScope: null,
   distributorScope: null,
   intelligenceCuts: [],
@@ -601,6 +609,7 @@ export const useDashboardStore = create<DashboardStore>((set, get) => ({
   setDashboardName: (name) => set({ dashboardName: name }),
 
   setCustomerModuleLabel: (label) => set({ customerModuleLabel: label }),
+  setGeographyStripLabel: (label) => set({ geographyStripLabel: label }),
 
   setIntelligenceCuts: (cuts) => set({ intelligenceCuts: cuts }),
 
