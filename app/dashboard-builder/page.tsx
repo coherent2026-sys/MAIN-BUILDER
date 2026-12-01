@@ -163,9 +163,19 @@ export default function DashboardBuilderPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [surveyMode])
 
+  /**
+   * A market file the machine would not hand over, said while the user is
+   * still at the picker. The upload is not abandoned — Process tries the disk
+   * again — so this is a warning about the machine, not a refusal.
+   */
+  const warnUnreadable = (message: string) => {
+    setMarketStatus('error')
+    setMarketStatusMessage(message)
+  }
+
   const handleValueFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setValueFile(snapshotFile(e.target.files[0]))
+      setValueFile(snapshotFile(e.target.files[0], warnUnreadable))
       setMarketStatus('idle')
       setMarketStatusMessage('')
       setProcessedData(null)
@@ -174,19 +184,19 @@ export default function DashboardBuilderPage() {
 
   const handleVolumeFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setVolumeFile(snapshotFile(e.target.files[0]))
+      setVolumeFile(snapshotFile(e.target.files[0], warnUnreadable))
     }
   }
 
   const handleCrossValueFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setCrossValueFile(snapshotFile(e.target.files[0]))
+      setCrossValueFile(snapshotFile(e.target.files[0], warnUnreadable))
     }
   }
 
   const handleCrossVolumeFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setCrossVolumeFile(snapshotFile(e.target.files[0]))
+      setCrossVolumeFile(snapshotFile(e.target.files[0], warnUnreadable))
     }
   }
 
@@ -263,7 +273,7 @@ export default function DashboardBuilderPage() {
 
   const handleCompetitiveFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setCompetitiveFile(snapshotFile(e.target.files[0]))
+      setCompetitiveFile(snapshotFile(e.target.files[0], (m) => { setCompetitiveStatus('error'); setCompetitiveStatusMessage(m) }))
       setCompetitiveStatus('idle')
       setCompetitiveStatusMessage('')
     }
@@ -349,7 +359,7 @@ export default function DashboardBuilderPage() {
       setMarketStatusMessage('Value file must be a CSV, XLSX or XLS file.')
       return
     }
-    setValueFile(snapshotFile(file))
+    setValueFile(snapshotFile(file, warnUnreadable))
     setMarketStatus('idle')
     setMarketStatusMessage('')
     setProcessedData(null)
@@ -367,7 +377,7 @@ export default function DashboardBuilderPage() {
       setMarketStatusMessage('Volume file must be a CSV, XLSX or XLS file.')
       return
     }
-    setVolumeFile(snapshotFile(file))
+    setVolumeFile(snapshotFile(file, warnUnreadable))
   }
 
   const handleCustomerIntelDrop = (e: React.DragEvent<HTMLDivElement>) => {
@@ -2126,7 +2136,7 @@ export default function DashboardBuilderPage() {
                           className="sr-only"
                           onChange={(e) => {
                             if (e.target.files && e.target.files[0]) {
-                              setPricingFile(snapshotFile(e.target.files[0]))
+                              setPricingFile(snapshotFile(e.target.files[0], (m) => { setPricingStatus('error'); setPricingStatusMessage(m) }))
                               setPricingStatus('idle')
                               setPricingStatusMessage('')
                             }

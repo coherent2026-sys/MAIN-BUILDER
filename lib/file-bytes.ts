@@ -43,15 +43,33 @@ function readFromDisk(file: File): Promise<ArrayBuffer> {
  * Start reading a file the moment it is picked, and return it unchanged so
  * this can wrap a selection in place: `setValueFile(snapshotFile(f))`.
  *
- * The read runs in the background; nothing here waits on it and a failure is
- * not raised at this point, because the user has not asked for anything yet.
- * It surfaces at upload, through `fileBytes`, where there is something to say.
+ * The read runs in the background and nothing here waits on it. If it fails,
+ * `onError` is told straight away rather than at upload: a file the browser
+ * cannot read even seconds after the user chose it is not a stale reference,
+ * it is a machine that will not hand this file over at all — a cloud
+ * placeholder, a sync lock, security software — and the user should find that
+ * out while they are still looking at the picker, not after filling in the
+ * rest of the form.
  */
-export function snapshotFile(file: File): File {
+export function snapshotFile(file: File, onError?: (reason: string) => void): File {
   const pending = readFromDisk(file)
-  // A rejection with no handler is an unhandled rejection; fileBytes attaches
-  // the real one later.
-  pending.catch(() => {})
+  pending.catch((e: any) => {
+    // The browser's own name for the refusal: NotReadableError for a file it
+    // cannot get at, SecurityError where policy forbids it. Worth putting in
+    // front of the user, because it is the one detail that tells the two
+    // apart when they report the failure.
+    const code = e?.name && e.name !== 'Error' ? ` (${e.name})` : ''
+    console.error('Could not read the file when it was picked:', file.name, e)
+    onError?.(
+      `This computer would not let the browser read "${file.name}"${code}. ` +
+        `The file was unreadable the moment it was picked, so this is not an ` +
+        `Excel lock: it is usually a OneDrive or SharePoint file that is only ` +
+        `in the cloud (right-click → Always keep on this device), a sync ` +
+        `client holding the file, or security software blocking file access. ` +
+        `Copying the file to Documents and picking it again is the quickest ` +
+        `test. Processing will try again anyway.`
+    )
+  })
   snapshots.set(file, pending)
   return file
 }
