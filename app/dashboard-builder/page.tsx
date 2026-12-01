@@ -15,6 +15,7 @@ import {
   buildStaticDistributorTemplate,
 } from '@/lib/static-customer-template'
 import { postDashboardSave } from '@/lib/share-upload'
+import { snapshotFile, fileBytes } from '@/lib/file-bytes'
 import { AuthStatus } from '@/components/AuthStatus'
 import { PreviousDashboards } from '@/components/PreviousDashboards'
 
@@ -164,7 +165,7 @@ export default function DashboardBuilderPage() {
 
   const handleValueFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setValueFile(e.target.files[0])
+      setValueFile(snapshotFile(e.target.files[0]))
       setMarketStatus('idle')
       setMarketStatusMessage('')
       setProcessedData(null)
@@ -173,19 +174,19 @@ export default function DashboardBuilderPage() {
 
   const handleVolumeFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setVolumeFile(e.target.files[0])
+      setVolumeFile(snapshotFile(e.target.files[0]))
     }
   }
 
   const handleCrossValueFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setCrossValueFile(e.target.files[0])
+      setCrossValueFile(snapshotFile(e.target.files[0]))
     }
   }
 
   const handleCrossVolumeFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setCrossVolumeFile(e.target.files[0])
+      setCrossVolumeFile(snapshotFile(e.target.files[0]))
     }
   }
 
@@ -262,7 +263,7 @@ export default function DashboardBuilderPage() {
 
   const handleCompetitiveFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setCompetitiveFile(e.target.files[0])
+      setCompetitiveFile(snapshotFile(e.target.files[0]))
       setCompetitiveStatus('idle')
       setCompetitiveStatusMessage('')
     }
@@ -348,7 +349,7 @@ export default function DashboardBuilderPage() {
       setMarketStatusMessage('Value file must be a CSV, XLSX or XLS file.')
       return
     }
-    setValueFile(file)
+    setValueFile(snapshotFile(file))
     setMarketStatus('idle')
     setMarketStatusMessage('')
     setProcessedData(null)
@@ -366,7 +367,7 @@ export default function DashboardBuilderPage() {
       setMarketStatusMessage('Volume file must be a CSV, XLSX or XLS file.')
       return
     }
-    setVolumeFile(file)
+    setVolumeFile(snapshotFile(file))
   }
 
   const handleCustomerIntelDrop = (e: React.DragEvent<HTMLDivElement>) => {
@@ -785,25 +786,29 @@ export default function DashboardBuilderPage() {
   /**
    * A file's bytes, as a Blob ready to upload.
    *
-   * Reading here rather than at send time is what makes an unreadable file
-   * reportable: the browser raises the failure against a file we can name,
-   * before a request exists to blame.
+   * The bytes were normally taken when the file was picked (see
+   * `@/lib/file-bytes`), so this usually hands back what is already in memory.
+   * It still goes to disk when that snapshot is missing or failed, which is
+   * where an unreadable file is reported — against a file we can name, before
+   * a request exists to blame.
    */
   const readFileForUpload = async (file: File): Promise<Blob> => {
     if (file.size === 0) {
       throw new Error(`"${file.name}" is empty. Re-save it and select it again.`)
     }
     try {
-      return new Blob([await file.arrayBuffer()], {
+      return new Blob([await fileBytes(file)], {
         type: file.type || 'application/octet-stream',
       })
     } catch (e: any) {
       console.error('Could not read file for upload:', file.name, e)
       throw new Error(
-        `Couldn't read "${file.name}" from disk. Close it in Excel if it is open; ` +
-          `if it is stored in OneDrive or SharePoint, make it available offline ` +
-          `(right-click → Always keep on this device) or copy it to your Documents ` +
-          `folder. Then select the file again.`
+        `Couldn't read "${file.name}" from disk. This usually means the file ` +
+          `changed after you picked it — saving it in Excel writes a new file ` +
+          `over the old one, and renaming or moving it has the same effect. ` +
+          `Close it in Excel, then select it again here. If it lives in ` +
+          `OneDrive or SharePoint, make it available offline (right-click → ` +
+          `Always keep on this device) or copy it to your Documents folder first.`
       )
     }
   }
@@ -844,8 +849,9 @@ export default function DashboardBuilderPage() {
     console.log('Reading file:', file.name, 'Size:', file.size, 'Type:', file.type)
 
     try {
-      // Use arrayBuffer() which is more reliable than FileReader on Windows
-      const arrayBuffer = await file.arrayBuffer()
+      // The snapshot taken when the file was picked, or a fresh read with a
+      // FileReader retry behind it.
+      const arrayBuffer = await fileBytes(file)
 
       // Convert ArrayBuffer to base64
       const uint8Array = new Uint8Array(arrayBuffer)
@@ -2120,7 +2126,7 @@ export default function DashboardBuilderPage() {
                           className="sr-only"
                           onChange={(e) => {
                             if (e.target.files && e.target.files[0]) {
-                              setPricingFile(e.target.files[0])
+                              setPricingFile(snapshotFile(e.target.files[0]))
                               setPricingStatus('idle')
                               setPricingStatusMessage('')
                             }
