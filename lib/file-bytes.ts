@@ -58,6 +58,7 @@ export function snapshotFile(file: File, onError?: (reason: string) => void): Fi
     // cannot get at, SecurityError where policy forbids it. Worth putting in
     // front of the user, because it is the one detail that tells the two
     // apart when they report the failure.
+    failedAtPick.add(file)
     const code = e?.name && e.name !== 'Error' ? ` (${e.name})` : ''
     console.error('Could not read the file when it was picked:', file.name, e)
     onError?.(
@@ -66,12 +67,26 @@ export function snapshotFile(file: File, onError?: (reason: string) => void): Fi
         `Excel lock: it is usually a OneDrive or SharePoint file that is only ` +
         `in the cloud (right-click → Always keep on this device), a sync ` +
         `client holding the file, or security software blocking file access. ` +
-        `Copying the file to Documents and picking it again is the quickest ` +
-        `test. Processing will try again anyway.`
+        `Copying it to a plain folder and picking it again is the quickest ` +
+        `test. If that fails too, nothing on this computer will hand a file ` +
+        `over — use the paste box below instead, which reads no files at all.`
     )
   })
   snapshots.set(file, pending)
   return file
+}
+
+/** Files whose read failed at pick time — the machine, not a stale handle. */
+const failedAtPick = new WeakSet<File>()
+
+/**
+ * Whether this file was already unreadable when it was picked.
+ *
+ * Worth asking before blaming an upload failure on something changing the
+ * file, because a file that never read at all was never that.
+ */
+export function wasUnreadableAtPick(file: File): boolean {
+  return failedAtPick.has(file)
 }
 
 /** A picked file's bytes: the snapshot if it worked, otherwise a fresh read. */

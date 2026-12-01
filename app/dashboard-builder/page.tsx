@@ -15,9 +15,10 @@ import {
   buildStaticDistributorTemplate,
 } from '@/lib/static-customer-template'
 import { postDashboardSave } from '@/lib/share-upload'
-import { snapshotFile, fileBytes } from '@/lib/file-bytes'
+import { snapshotFile, fileBytes, wasUnreadableAtPick } from '@/lib/file-bytes'
 import { AuthStatus } from '@/components/AuthStatus'
 import { PreviousDashboards } from '@/components/PreviousDashboards'
+import { PasteDataBox } from '@/components/PasteDataBox'
 
 function modeToStoreType(m: IntelligenceMode): 'customer' | 'distributor' | 'both' | null {
   if (m.customer && m.distributor) return 'both'
@@ -812,13 +813,24 @@ export default function DashboardBuilderPage() {
       })
     } catch (e: any) {
       console.error('Could not read file for upload:', file.name, e)
+      // A file that was already unreadable when it was picked was never a
+      // stale handle, so saying "it must have changed" sends the user after
+      // the wrong thing. Two causes, two messages.
       throw new Error(
-        `Couldn't read "${file.name}" from disk. This usually means the file ` +
-          `changed after you picked it — saving it in Excel writes a new file ` +
-          `over the old one, and renaming or moving it has the same effect. ` +
-          `Close it in Excel, then select it again here. If it lives in ` +
-          `OneDrive or SharePoint, make it available offline (right-click → ` +
-          `Always keep on this device) or copy it to your Documents folder first.`
+        wasUnreadableAtPick(file)
+          ? `This computer will not let the browser read "${file.name}", and ` +
+              `would not when it was picked either — so the file is fine and ` +
+              `nothing changed it. That is security software or a policy on ` +
+              `the machine blocking file access. Use "Paste the value sheet ` +
+              `instead" below: the clipboard is not file access, so it goes ` +
+              `straight past the block.`
+          : `Couldn't read "${file.name}" from disk. This usually means the ` +
+              `file changed after you picked it — saving it in Excel writes a ` +
+              `new file over the old one, and renaming or moving it has the ` +
+              `same effect. Close it in Excel, then select it again here. If ` +
+              `it lives in OneDrive or SharePoint, make it available offline ` +
+              `(right-click → Always keep on this device) or copy it to your ` +
+              `Documents folder first.`
       )
     }
   }
@@ -1585,6 +1597,16 @@ export default function DashboardBuilderPage() {
                     )}
                   </div>
                 </div>
+                <PasteDataBox
+                  fileName="pasted-value.csv"
+                  label="value sheet"
+                  onAccept={(f) => {
+                    setValueFile(f)
+                    setMarketStatus('idle')
+                    setMarketStatusMessage('')
+                    setProcessedData(null)
+                  }}
+                />
               </div>
 
               {/* Volume File Upload */}
@@ -1686,6 +1708,11 @@ export default function DashboardBuilderPage() {
                     )}
                   </div>
                 </div>
+                <PasteDataBox
+                  fileName="pasted-volume.csv"
+                  label="volume sheet"
+                  onAccept={(f) => { setVolumeFile(f) }}
+                />
               </div>
 
               {/* Cross Value File Upload */}
