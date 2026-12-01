@@ -67,15 +67,23 @@ export function buildTaxonomy(data: ComparisonData, dashboardName?: string | nul
     .filter(([, dim]) => dim?.items?.length)
     .map(([type, dim], groupIndex) => {
       const hierarchy = dim.hierarchy || {}
-      const nodes = dim.items.map((item, i) => {
-        const number = `${groupIndex + 1}.${i + 1}`
-        const children = (hierarchy[item] || []).map((child, j) => ({
-          number: `${number}.${j + 1}`,
-          label: child,
-          children: [],
-        }))
-        return { number, label: item, children }
+      /**
+       * A segment tree as deep as the workbook made it. This used to stop one
+       * level below the type, which left a three-level segmentation showing
+       * its middle rows and not the products inside them. A label is followed
+       * only once down any one branch, so a hierarchy that names itself
+       * somewhere beneath itself cannot loop here.
+       */
+      const branch = (label: string, number: string, seen: Set<string>): TaxonomyNode => ({
+        number,
+        label,
+        children: seen.has(label)
+          ? []
+          : (hierarchy[label] || []).map((child, j) =>
+              branch(child, `${number}.${j + 1}`, new Set([...seen, label]))
+            ),
       })
+      const nodes = dim.items.map((item, i) => branch(item, `${groupIndex + 1}.${i + 1}`, new Set()))
       return { title: `${segmentTypeLabel(type)} Insights (${scope})`, nodes }
     })
 

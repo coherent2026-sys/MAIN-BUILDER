@@ -8,22 +8,36 @@
 import { useDashboardStore } from '@/lib/store'
 import { buildTaxonomy, type TaxonomyNode } from '@/lib/taxonomy'
 
-function NodeRow({ node }: { node: TaxonomyNode }) {
+/**
+ * One segment and everything beneath it.
+ *
+ * Recursive, because a segmentation can run deeper than two levels — an
+ * offering that splits into software, which splits into solution families,
+ * which split into the products inside them. Each level keeps the indent and
+ * the lighter weight the level above it had.
+ */
+function NodeRow({ node, depth = 0 }: { node: TaxonomyNode; depth?: number }) {
+  const top = depth === 0
   return (
     <div>
-      <div className="flex items-start gap-3 border-b border-slate-100 bg-white px-4 py-3 last:border-b-0">
-        <span className="w-12 shrink-0 text-sm font-semibold text-[#7cb342]">{node.number}.</span>
-        <span className="text-sm text-slate-800">{node.label}</span>
+      <div
+        className={
+          top
+            ? 'flex items-start gap-3 border-b border-slate-100 bg-white px-4 py-3 last:border-b-0'
+            : 'flex items-start gap-3 px-4 py-2'
+        }
+      >
+        <span
+          className={`shrink-0 font-semibold text-[#7cb342] ${top ? 'w-12 text-sm' : 'w-14 text-xs'}`}
+        >
+          {node.number}.
+        </span>
+        <span className={`text-sm ${top ? 'text-slate-800' : 'text-slate-700'}`}>{node.label}</span>
       </div>
       {node.children.length > 0 && (
-        <div className="border-b border-slate-100 bg-slate-50/60 pl-8">
+        <div className={`pl-8 ${top ? 'border-b border-slate-100 bg-slate-50/60' : ''}`}>
           {node.children.map((child) => (
-            <div key={child.number} className="flex items-start gap-3 px-4 py-2">
-              <span className="w-14 shrink-0 text-xs font-semibold text-[#7cb342]">
-                {child.number}.
-              </span>
-              <span className="text-sm text-slate-700">{child.label}</span>
-            </div>
+            <NodeRow key={child.number} node={child} depth={depth + 1} />
           ))}
         </div>
       )}
