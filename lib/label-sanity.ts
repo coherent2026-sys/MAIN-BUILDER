@@ -14,11 +14,38 @@
 
 import type { ComparisonData } from '@/lib/types'
 
-/** Longer than any real geography or segment label in these reports. */
-const MAX_LABEL_CHARS = 60
+/**
+ * Longer than any real geography or segment label in these reports.
+ *
+ * This is a backstop against a paragraph arriving as a label, not a house
+ * style: real taxonomies do run long. "Modified-Release Capsules
+ * (Delayed-Release, Acid-Resistant, Time-Controlled Release, etc.)" is 90
+ * characters and is exactly what the client wrote. The narration, outline and
+ * quotation tests below are what actually tell commentary apart; length only
+ * catches what escapes them, so it is set where prose lives rather than where
+ * a tidy label ends.
+ */
+const MAX_LABEL_CHARS = 120
 
 /** Longer than any real label, counted in words. */
-const MAX_LABEL_WORDS = 10
+const MAX_LABEL_WORDS = 18
+
+/**
+ * A label with one trailing parenthetical removed.
+ *
+ * Taxonomies qualify a name with a bracketed list as a matter of course —
+ * "Others (Collagen, Specialty Antioxidants, Combination Supplements, etc.)",
+ * "Pharmaceutical Companies (Nutraceutical Manufacturing Divisions)". The
+ * qualifier is the client's own wording and most of the label's length, so
+ * the length tests measure the name in front of it. Narration does not end in
+ * a balanced bracket, so nothing escapes through this.
+ */
+function namePart(text: string): string {
+  if (!text.endsWith(')')) return text
+  const open = text.lastIndexOf('(')
+  if (open <= 0) return text
+  return text.slice(0, open).trim() || text
+}
 
 /** Phrases that only ever appear in a model's narration of its own work. */
 const NARRATION =
@@ -36,8 +63,9 @@ export function isProseLabel(value: unknown): boolean {
   const text = String(value).trim()
   if (!text) return false
 
-  if (text.length > MAX_LABEL_CHARS) return true
-  if (text.split(/\s+/).length > MAX_LABEL_WORDS) return true
+  const name = namePart(text)
+  if (name.length > MAX_LABEL_CHARS) return true
+  if (name.split(/\s+/).length > MAX_LABEL_WORDS) return true
   if (NARRATION.test(text)) return true
   if (OUTLINE_PREFIX.test(text)) return true
   // An annotation in brackets, or a quoted fragment of someone's prose.
