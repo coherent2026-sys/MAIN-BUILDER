@@ -242,11 +242,30 @@ export function DashboardShell({ readOnly = false }: Props) {
     [quadrantData, b2bSurveyData, b2cSurveyData, dashboardName, data, isGlobalStudy]
   )
 
-  /** A survey run region by region names the strip itself; every region has data. */
+  /**
+   * The geographies one module was researched in, where it was researched more
+   * than once — and only for the module that holds them.
+   *
+   * A survey run in Global and Africa gives the survey two tabs. It says
+   * nothing about the directory beside it, which was researched once: a
+   * dashboard usually has the regional study for one module only, and
+   * offering that module's regions across all of them puts a tab in front of
+   * a reader that no file stands behind.
+   */
+  const regionsOfModule = (key: string): string[] => {
+    const named =
+      key === 'b2b-survey'
+        ? b2bSurveyData?.regions
+        : key === 'b2c-survey'
+          ? b2cSurveyData?.regions
+          : key === 'coherent-quadrant'
+            ? (quadrantData as QuadrantReport | null)?.regions
+            : undefined
+    return [...new Set((named ?? []).map((r) => r.geo).filter(Boolean))]
+  }
+
+  /** Every region named anywhere on the dashboard, for the gate's own list. */
   const surveyRegions = useMemo(() => {
-    // Any region-split dataset can name the strip. The B2B survey was the only
-    // one that could carry regions when this was written; the quadrant does
-    // too now, and a dashboard may hold a regioned quadrant and no survey.
     const named = [
       ...(b2bSurveyData?.regions ?? []),
       ...(b2cSurveyData?.regions ?? []),
@@ -318,12 +337,13 @@ export function DashboardShell({ readOnly = false }: Props) {
           ? 'customer'
           : null
     const cuts = source ? intelligenceCuts.filter((c) => c.source === source).map((c) => c.scope) : []
-    return [...surveyRegions, ...cuts]
+    return [...regionsOfModule(key), ...cuts]
   }
 
   const GLOBAL_AND_INDIA = ['Global', 'India']
   const countriesFor = (key: string) => {
-    if (surveyRegions.length) return surveyRegions
+    const own = regionsOfModule(key)
+    if (own.length) return own
     const scope = scopeFor(key)
     // A dashboard that has no second cut to sell says so by offering only the
     // one it reports on, rather than showing a locked cut beside it.
@@ -344,7 +364,11 @@ export function DashboardShell({ readOnly = false }: Props) {
       ? named
       : [coveredScope, ...named.filter((g) => g !== 'Global')]
   }, [dashboardName, data, coveredScope, surveyRegions])
-  const gateCovered = surveyRegions[0] ?? coveredScope
+  /**
+   * The geography the gate treats as covered for one module: its first
+   * researched region where it has several, otherwise the scope it names.
+   */
+  const gateCoveredFor = (key: string) => regionsOfModule(key)[0] ?? scopeFor(key)
 
   /** Market name on top; a loaded survey adds the module list beneath it. */
   const headingTitle = dashboardName || 'Market Analysis'
@@ -509,7 +533,7 @@ export function DashboardShell({ readOnly = false }: Props) {
               <CountryGate
                 key={activePanel}
                 countries={countriesFor(activePanel)}
-                covered={surveyRegions.length ? gateCovered : scopeFor(activePanel)}
+                covered={gateCoveredFor(activePanel)}
                 open={openFor(activePanel)}
                 label={geographyStripLabel ?? undefined}
               >
@@ -634,7 +658,7 @@ export function DashboardShell({ readOnly = false }: Props) {
               key={selectedChartGroup}
               enabled={isCountryScoped}
               countries={countriesFor(selectedChartGroup)}
-              covered={surveyRegions.length ? gateCovered : scopeFor(selectedChartGroup)}
+              covered={gateCoveredFor(selectedChartGroup)}
               open={openFor(selectedChartGroup)}
               label={geographyStripLabel ?? undefined}
             >
